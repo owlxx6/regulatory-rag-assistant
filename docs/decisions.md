@@ -238,7 +238,7 @@ dans le bruit du mauvais.
 
 **Ce que cela dit de RRF.** Sa robustesse tient à une hypothèse implicite — des récupérateurs de
 qualité comparable. Hypothèse fausse sur ce corpus, pour une raison structurelle : le `tsvector`
-français ne peut rien apparier sur 76 % des chunks, qui sont anglophones.
+français ne peut rien apparier sur 79 % des chunks, qui sont anglophones (1 276 sur 1 616).
 
 **Pistes, dans l'ordre de préférence.** Corriger d'abord la cause (indexation lexicale par
 langue), pas le symptôme. Si l'écart persiste, pondérer les contributions RRF selon le recall
