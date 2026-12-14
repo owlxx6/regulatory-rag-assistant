@@ -18,9 +18,10 @@ qualité du système sans un chiffre issu d'un jeu d'évaluation annoté à la m
 Question : « Que permet l'article 3 de l'arrêté du 23 décembre 2013 concernant les fonds mutuels de
 garantie ? »
 
-> L'article 3 de l'arrêté du 23 décembre 2013 permet l'inclusion des fonds mutuels de garantie dans
+> L’article 3 de l’arrêté du 23 décembre 2013 permet l’inclusion des fonds mutuels de garantie dans
 > les fonds propres de base de catégorie 1 des sociétés de financement [1].
-> Cette inclusion est soumise au respect des conditions d'éligibilité visées aux articles 28 et 29 du
+>
+> Cette inclusion est soumise au respect des conditions d’éligibilité visées aux articles 28 et 29 du
 > CRR, à l'exception de la condition relative au classement comptable en tant que capitaux propres
 > (article 28 1. c) du CRR) [1].
 
@@ -31,8 +32,11 @@ numéro cité existe parmi eux.
 [`20261007_105955_generation.json`](evaluation/resultats/20261007_105955_generation.json)).
 Question : « Quel est le taux directeur de la Banque centrale européenne aujourd'hui ? »
 
-> Les passages fournis ne mentionnent aucun taux directeur de la Banque centrale européenne. Aucun
-> document du corpus ne contient cette donnée, il manque donc l'information requise.
+> […] les passages fournis ne mentionnent aucun taux directeur de la Banque centrale européenne.
+> Aucun document du corpus ne contient cette donnée, il manque donc l’information requise.
+
+Les deux réponses sont citées telles quelles, sans retouche. Seul un deux-points isolé en tête de
+la seconde est remplacé par `[…]`.
 
 Sur les 15 questions hors corpus, Qwen s'abstient 15 fois et gpt-oss-120b 14 fois.
 
@@ -107,7 +111,7 @@ mesurable — pas une intuition.
 
 Les questions sont posées en français. Le `tsvector` est en configuration `french` pour tout le
 corpus, contrainte imposée par les colonnes générées de PostgreSQL (voir
-[`docs/decisions.md`](docs/decisions.md)). Sur les 76 % de chunks anglophones, la recherche
+[`docs/decisions.md`](docs/decisions.md)). Sur les 79 % de chunks anglophones, la recherche
 lexicale ne peut structurellement rien apparier, et le vectoriel doit porter seul.
 
 C'est la cause racine du point 1 : pour 31 des 41 questions, la liste lexicale soumise à RRF
@@ -282,16 +286,25 @@ suspecte dans la table `requetes`.
 Prérequis : Docker et Python 3.11.
 
 ```bash
-cp .env.example .env          # renseigner ANTHROPIC_API_KEY pour la génération
+cp .env.example .env          # renseigner LLM_CLE_API (Groq par défaut) pour la génération
 docker compose up -d          # PostgreSQL 16 + pgvector, schéma appliqué automatiquement
 ```
+
+Le fournisseur de génération se règle dans `.env` : `LLM_FOURNISSEUR=openai` avec
+`LLM_BASE_URL` et `LLM_CLE_API` pour toute API compatible OpenAI (Groq, Mistral, OpenRouter),
+`anthropic` avec `ANTHROPIC_API_KEY`, ou `ollama` sans clé.
 
 ```bash
 python -m venv .venv && .venv/bin/pip install -e ".[dev]"
 .venv/bin/python scripts/download_corpus.py && .venv/bin/python -m src.ingestion.indexation
 ```
 
-L'indexation calcule 1 616 embeddings sur CPU : comptez une à deux heures sans GPU.
+L'indexation calcule 1 616 embeddings sur CPU : comptez une à deux heures sans GPU. Au premier
+lancement, les modèles sont téléchargés depuis Hugging Face (environ 4,7 Go avec les deux
+rerankers).
+
+Les commandes sont écrites pour macOS et Linux. Sous Windows, remplacer `.venv/bin/` par
+`.venv\Scripts\` et `cp` par `copy`.
 
 Puis, au choix :
 
@@ -331,17 +344,22 @@ de récupération. Voir [`evaluation/README.md`](evaluation/README.md).
 
 ## Limites connues
 
-**Le budget de latence n'est pas tenu avec reranking.** 9,8 s avec le modèle léger, 139 s avec
-le modèle prescrit, contre 2 s visées. La cause est matérielle — un cross-encoder de 568 M
-paramètres sur CPU Intel — et aucun réglage ne la corrige. Les trois configurations sans
-reranking tiennent le budget avec deux ordres de grandeur de marge.
+**Le budget de latence n'est pas tenu avec reranking.** En latence médiane sur les runs
+d'évaluation, 9,3 s avec le modèle léger retenu et 60 s avec le modèle prescrit, contre 2 s
+visées (9,8 s et 139 s dans la série de latence d'août). La cause est matérielle — des
+cross-encoders sur CPU Intel sans accélération — et aucun réglage ne la corrige. Les trois
+configurations sans reranking tiennent le budget avec deux ordres de grandeur de marge.
 
 **Le `tsvector` est en configuration `french` pour tout le corpus.** Une colonne générée
 PostgreSQL n'accepte que des fonctions `IMMUTABLE`, ce qui interdit de choisir la configuration
-selon la langue du document. Le stemming français appliqué aux 79 % de documents anglophones
-dégrade le rappel lexical d'une ampleur qui reste à mesurer.
+selon la langue du document. 79 % des chunks sont anglophones. L'effet est mesuré : le recall@5
+tombe à 0,52 quand le passage attendu est en anglais, contre 0,89 quand il est en français.
 
-**La part francophone est de 17 %**, contre 30 % visés. L'EBA traduit ses orientations en
+**Le jeu d'évaluation compte 41 questions dans le corpus.** Une question vaut 2,44 points de
+recall : un écart de deux questions entre deux configurations n'est pas significatif, et un
+seuil au point près exigerait environ 200 questions annotées.
+
+**La part francophone est de 17 % des pages**, contre 30 % visés. L'EBA traduit ses orientations en
 français : substituer une version FR à une version EN rééquilibrerait sans coût en pages.
 
 **Périmètre volontairement restreint.** Pas d'authentification, pas de multi-utilisateurs, pas
@@ -350,15 +368,22 @@ sur le nombre de fonctionnalités.
 
 ## Pistes
 
-Reranking quantifié en ONNX int8, ou réduction du nombre de candidats une fois le gain de recall
-chiffré. Colonnes `tsvector` séparées par langue si la mesure confirme la dégradation. Couche
-agent avec sélection automatique entre recherche documentaire et interrogation SQL — spécifiée
-dans [`docs/sprints.md`](docs/sprints.md), non commencée.
+Dans l'ordre de rendement attendu :
+
+- **Colonnes `tsvector` séparées par langue**, pour corriger la cause des points 1 et 2 plutôt
+  que leur symptôme. L'écart de 37 points entre français et anglais justifie de commencer par là.
+- **Reranking quantifié en ONNX int8**, ou moins de candidats soumis au reranker, pour ramener
+  les 9,3 s du modèle léger vers le budget de 2 s.
+- **Élargir le jeu d'évaluation** vers 200 questions, pour que des écarts de quelques points
+  deviennent significatifs.
+- **Couche agent** avec sélection automatique entre recherche documentaire et interrogation SQL —
+  spécifiée dans [`docs/sprints.md`](docs/sprints.md), non commencée.
 
 ---
 
 ## Stack
 
-Python 3.11 · pymupdf · sentence-transformers (`multilingual-e5-large`, `bge-reranker-v2-m3`) ·
+Python 3.11 · pymupdf · sentence-transformers (`multilingual-e5-large`,
+`mmarco-mMiniLMv2-L12` retenu, `bge-reranker-v2-m3` comparé) ·
 PostgreSQL 16 + pgvector · FastAPI + SSE · Streamlit · Docker Compose · pytest · ruff ·
 GitHub Actions

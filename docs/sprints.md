@@ -1,70 +1,58 @@
 # Sprints
 
-Plan révisé le 4 octobre 2026. Le plan initial était calendaire sur trois semaines ; il est
-caduc. Le travail restant n'est plus une construction mais une clôture : mesurer, décider,
-documenter.
+Plan révisé le 4 octobre 2026, état mis à jour le 14 décembre 2026. Le plan initial était
+calendaire sur trois semaines ; il est caduc. Le travail restant était une clôture : mesurer,
+décider, documenter.
 
-**Ce qui est déjà livré.** Ingestion complète (11 documents, 796 pages, 1 616 chunks), cinq
-configurations de recherche avec leurs latences mesurées, génération contrainte avec
-vérification programmatique des citations, API FastAPI en streaming, démonstration Streamlit,
-50 tests, intégration continue verte, dépôt public.
+**État.** Le sprint A est livré. Le sprint B est livré, sauf la capture de démonstration (B5).
+Le sprint C reste fermé, comme prévu.
 
-**Ce qui manque.** Toutes les mesures de qualité. C'est-à-dire exactement ce qui donne sa
-valeur au reste.
+**Ce qui est livré.** Ingestion complète (11 documents, 796 pages, 1 616 chunks), cinq
+configurations de recherche mesurées sur 56 questions annotées à la main, génération contrainte
+avec vérification programmatique des citations, API FastAPI en streaming, démonstration
+Streamlit, 63 tests, intégration continue verte, démarrage vérifié depuis un clone vierge.
 
 ---
 
-## Sprint A — Mesurer
+## Sprint A — Mesurer · livré
 
 **Objectif.** Remplir le tableau de résultats du README avec des chiffres produits par
 `evaluer.py`.
 
-| # | Tâche | Charge |
+| # | Tâche | État |
 |---|---|---|
-| A1 | Annoter les 41 questions dans-corpus | ~2 h |
-| A2 | Lancer `evaluer.py` sur les cinq configurations | 30 min machine |
-| A3 | Remplir le tableau du README, versionner le JSON de résultats | 15 min |
-| A4 | Trancher l'arbitrage reranking sur le gain de recall mesuré | 15 min |
-| A5 | Vérifier le démarrage depuis un clone vierge | 30 min |
+| A1 | Annoter les 41 questions dans-corpus | ✅ 56/56 annotées, hors-corpus compris |
+| A2 | Lancer `evaluer.py` sur les cinq configurations | ✅ |
+| A3 | Remplir le tableau du README, versionner le JSON de résultats | ✅ |
+| A4 | Trancher l'arbitrage reranking sur le gain de recall mesuré | ✅ modèle léger retenu |
+| A5 | Vérifier le démarrage depuis un clone vierge | ✅ |
 
-**Fini quand.** Le README affiche les recalls, le MRR et les latences des cinq configurations,
-et `docs/decisions.md` porte la décision sur le reranking avec ses chiffres.
-
-**A1 est le seul verrou du projet.** La pré-sélection (`scripts/pre_selection.py`) propose
-359 candidats sur 29 des 41 questions : le travail est devenu de la validation. Les 12 questions
-sans candidat sont multi-passages et relèvent du jugement sur la couverture.
-
-**A4 se décide sur les chiffres, pas par principe.** Si le reranking n'apporte pas les
-10 points de recall visés, la configuration hybride à 222 ms devient le défaut et la question
-de sa latence disparaît. S'il les apporte, il faut choisir entre le modèle léger (9,8 s) et
-le modèle prescrit (139 s), et assumer l'échec du budget de 2 s en l'expliquant.
+**A4, tranché sur les chiffres.** Le modèle prescrit (`bge-reranker-v2-m3`, 568 M) atteint
+0,561 de recall@5 en 60 s ; le modèle léger (`mmarco-mMiniLMv2-L12`, 118 M) 0,610 en 9,3 s.
+Deux questions d'écart sur 41 : la qualité est indiscernable, la latence ne l'est pas. Le détail
+est dans [`decisions.md`](decisions.md).
 
 ---
 
-## Sprint B — Clôturer la v1
+## Sprint B — Clôturer la v1 · livré sauf B5
 
 **Objectif.** Rendre le projet présentable et vérifié de bout en bout.
 
-| # | Tâche | Charge |
+| # | Tâche | État |
 |---|---|---|
-| B1 | Renseigner `ANTHROPIC_API_KEY` dans `.env` | 2 min |
-| B2 | Premier appel réel de la chaîne de génération | 15 min |
-| B3 | Mesurer le taux d'abstention sur les 15 questions hors-corpus | 30 min |
-| B4 | Vérifier le taux de citation valide sur les questions dans-corpus | 20 min |
-| B5 | Capture ou GIF de démonstration pour le README | 20 min |
-| B6 | Ligne de CV chiffrée, à partir de `evaluation/resultats/` | 10 min |
+| B1 | Renseigner la clé du fournisseur de génération | ✅ Groq, palier gratuit |
+| B2 | Premier appel réel de la chaîne de génération | ✅ |
+| B3 | Mesurer le taux d'abstention sur les 15 questions hors-corpus | ✅ 1,00 (Qwen), 0,93 (gpt-oss) |
+| B4 | Vérifier le taux de citation valide sur les questions dans-corpus | ✅ 1,00 (Qwen) |
+| B5 | Capture ou GIF de démonstration pour le README | ⬜ à faire |
+| B6 | Ligne de CV chiffrée, à partir de `evaluation/resultats/` | ✅ |
 
-**Fini quand.** Les six critères d'acceptation sont mesurés — atteints ou documentés comme
-manqués — et le README se lit en cinq minutes sans trou.
-
-**Risque réel sur B3 et B4.** L'abstention et le taux de citation n'ont jamais été mesurés sur
-un appel réel. Le prompt et le contrôle programmatique sont écrits et testés unitairement, mais
-le comportement du modèle reste une inconnue. Si l'abstention tombe sous 0,90, il faudra
-itérer sur le prompt — compter une demi-journée de plus dans ce cas.
+**Reste B5.** Une capture de la démonstration Streamlit montrant une réponse citée et une
+abstention, placée en tête du README.
 
 ---
 
-## Sprint C — Agent avec outils (facultatif)
+## Sprint C — Agent avec outils · fermé
 
 À n'ouvrir que si les sprints A et B sont intégralement livrés. Le cahier des charges le
 désignait déjà comme sacrifiable.
@@ -78,23 +66,24 @@ désignait déjà comme sacrifiable.
 
 **Fini quand.** Les 15 questions mixtes sont évaluées et le résultat figure au README.
 
-**Un RAG mesuré sans agent vaut mieux qu'un agent non mesuré.** Si le temps manque, ce sprint
-reste fermé et le README le mentionne comme piste.
+**Un RAG mesuré sans agent vaut mieux qu'un agent non mesuré.** Ce sprint reste fermé ; le
+README le mentionne comme piste.
 
 ---
 
-## Critères d'acceptation — état au 4 octobre
+## Critères d'acceptation — état mesuré
 
-| Critère | Seuil | État |
-|---|---|---|
-| Recall@5 | ≥ 0,80 | non mesuré — dépend de A1 |
-| Gain du reranking vs vectoriel seul | ≥ +10 points | non mesuré — dépend de A1 |
-| Latence hors génération | < 2 s | **manqué** sur les configurations avec reranking (9,8 s et 139 s) ; tenu par les trois autres (1 à 227 ms) |
-| Abstention correcte hors-corpus | ≥ 0,90 | non mesuré — dépend de B1 |
-| Réponses avec citation vérifiable | 100 % | non mesuré — dépend de B1 |
-| Démarrage depuis un dépôt vierge | `docker compose up` + 1 commande | écrit, jamais vérifié — A5 |
+| Critère | Seuil | Mesuré | État |
+|---|---|---|---|
+| Recall@5 | ≥ 0,80 | 0,610 (hybride + reranking léger) | ❌ cause chiffrée : 0,52 sur les passages anglais contre 0,89 sur les français |
+| Gain du reranking vs vectoriel seul | ≥ +10 points | +9,8 points (4 questions sur 41) | ❌ seuil situé entre deux valeurs atteignables sur 41 questions |
+| Latence hors génération | < 2 s | 184 ms (vectoriel), 9,3 s (reranking léger) | ❌ avec reranking, cause matérielle (CPU) |
+| Abstention correcte hors-corpus | ≥ 0,90 | 1,00 (Qwen), 0,93 (gpt-oss-120b) | ✅ |
+| Réponses avec citation vérifiable | 100 % | 1,00 (Qwen, 35/35) | ✅ |
+| Démarrage depuis un dépôt vierge | `docker compose up` + 1 commande | vérifié depuis un clone neuf | ✅ |
 
-Un critère manqué et expliqué reste défendable. Un critère non mesuré ne l'est pas.
+Trois critères atteints, trois manqués. Chacun des trois manqués a une cause identifiée et
+mesurée ; aucun n'est ignoré.
 
 ---
 
@@ -103,5 +92,5 @@ Un critère manqué et expliqué reste défendable. Un critère non mesuré ne l
 Décidé explicitement, et mentionné comme piste dans le README plutôt que laissé en suspens :
 authentification et multi-utilisateurs, passage à l'échelle au-delà de quelques milliers de
 chunks, affinage de modèle, reranking quantifié en ONNX, colonnes `tsvector` séparées par
-langue. Cette dernière piste n'a de sens qu'une fois l'écart de recall entre questions
-françaises et anglaises chiffré — donc après le sprint A, pas avant.
+langue. Cette dernière piste est désormais justifiée par la mesure : 37 points d'écart de
+recall@5 entre passages français et anglais.

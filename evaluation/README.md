@@ -81,3 +81,10 @@ python evaluation/evaluer.py
 
 Produit un JSON horodaté dans `resultats/` et le tableau comparatif des quatre configurations.
 Les JSON de résultats sont versionnés : ce sont les preuves chiffrées du README.
+
+**Lire `parametres.modele_reranker` avec la configuration.** Les fichiers produits jusqu'au
+7 octobre 2026 n'enregistrent que `modele_reranker`, c'est-à-dire le modèle prescrit
+(`bge-reranker-v2-m3`), y compris pour le run `hybride_rerank_leger`. Le modèle réellement utilisé
+se lit dans le champ `configuration` de chaque rapport : `hybride_rerank_leger` désigne
+`mmarco-mMiniLMv2-L12`, `hybride_rerank` désigne bge. Les fichiers suivants consignent aussi
+`modele_reranker_leger`.

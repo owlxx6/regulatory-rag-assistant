@@ -191,7 +191,10 @@ def main() -> int:
                 "nb_hors_corpus": nb_hors_corpus,
                 "parametres": {
                     "modele_embedding": parametres.modele_embedding,
+                    # Les deux rerankers sont consignés : chaque rapport indique sa
+                    # configuration, qui désigne lequel a servi.
                     "modele_reranker": parametres.modele_reranker,
+                    "modele_reranker_leger": parametres.modele_reranker_leger,
                     "top_k_candidats": parametres.top_k_candidats,
                     "rrf_k": parametres.rrf_k,
                 },
