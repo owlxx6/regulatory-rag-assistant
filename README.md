@@ -10,6 +10,47 @@ D'où les trois partis pris du projet — chaque affirmation renvoie au document
 la page ; l'abstention est un comportement attendu et mesuré ; et rien n'est affirmé sur la
 qualité du système sans un chiffre issu d'un jeu d'évaluation annoté à la main.
 
+
+## En bref : trois preuves, tirées des fichiers de résultats
+
+**Une réponse citée** (q036, `qwen/qwen3.8-27b`, configuration hybride + reranking léger,
+[`20261007_142936_generation_qwen_complet.json`](evaluation/resultats/20261007_142936_generation_qwen_complet.json)).
+Question : « Que permet l'article 3 de l'arrêté du 23 décembre 2013 concernant les fonds mutuels de
+garantie ? »
+
+> L'article 3 de l'arrêté du 23 décembre 2013 permet l'inclusion des fonds mutuels de garantie dans
+> les fonds propres de base de catégorie 1 des sociétés de financement [1].
+> Cette inclusion est soumise au respect des conditions d'éligibilité visées aux articles 28 et 29 du
+> CRR, à l'exception de la condition relative au classement comptable en tant que capitaux propres
+> (article 28 1. c) du CRR) [1].
+
+`[1]` renvoie au premier des cinq passages transmis au modèle ; le contrôle vérifie que chaque
+numéro cité existe parmi eux.
+
+**Une abstention** (q042, hors corpus, `openai/gpt-oss-120b`,
+[`20261007_105955_generation.json`](evaluation/resultats/20261007_105955_generation.json)).
+Question : « Quel est le taux directeur de la Banque centrale européenne aujourd'hui ? »
+
+> Les passages fournis ne mentionnent aucun taux directeur de la Banque centrale européenne. Aucun
+> document du corpus ne contient cette donnée, il manque donc l'information requise.
+
+Sur les 15 questions hors corpus, Qwen s'abstient 15 fois et gpt-oss-120b 14 fois.
+
+**Le compromis qualité–latence**, mesuré dans les mêmes runs d'évaluation (41 questions dans le
+corpus, 6 et 7 octobre, Mac Intel, CPU seul, sans accélération matérielle) :
+
+| Configuration de recherche | recall@5 | latence p50 | Tient 2 s ? |
+|---|---:|---:|:---:|
+| Vectoriel seul | 0,512 | 184 ms | oui |
+| Hybride (RRF) | 0,366 | 221 ms | oui |
+| Hybride + reranking léger (118 M) | **0,610** | 9 317 ms | non |
+| Hybride + reranking bge (568 M) | 0,561 | 60 040 ms | non |
+
+Le reranking léger sert 25 questions sur 41 en 9,3 s ; sans reranking, le vectoriel seul en sert 21
+en 0,2 s. Aucune configuration n'atteint l'objectif de 0,80. Le tableau de latence ci-dessous vient
+d'une autre série (août, 5 questions × 2 passages) : ses valeurs ne se comparent pas ligne à ligne
+avec celles-ci.
+
 ---
 
 ## Résultats
